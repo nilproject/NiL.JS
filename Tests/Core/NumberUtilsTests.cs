@@ -69,7 +69,8 @@ public sealed partial class NumberUtilsTests
             (10.36, "10.36"),
             (0.56, "0.56"),
             (0.68, "0.68"),
-            (9.12, "9.12")
+            (9.12, "9.12"),
+            (6776767677.006771122677555, "6776767677.006771"),
         };
 
         foreach (var (number, expected) in numbers)
