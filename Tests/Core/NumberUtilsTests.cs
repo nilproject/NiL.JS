@@ -37,6 +37,7 @@ public sealed partial class NumberUtilsTests
             (0.6, "0.6"),
             (123.456, "1_23.45_6"),
             (123, "1_23._456"),
+            (1e39, "1000000000000000000000000000000000000000"),
         };
 
         foreach (var number in numbers)

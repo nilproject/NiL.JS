@@ -13,7 +13,6 @@ public static class NumberUtils
         public string value;
     }
 
-    private const int _MaxSafeDigitsInTwoLongs = 31;
     private const int _MinExponentValue = -1022;
     private const int _MaxExponentValue = 1023;
     private const int _MantisaSize = 53;
@@ -39,22 +38,34 @@ public static class NumberUtils
         var digitsCount = 0;
         var parsed = false;
         var pos = position;
+        digits ??= new ulong[2];
         while (pos < source.Length)
         {
             if (IsDigit(source[pos]))
             {
-                var d = source[pos] - '0';
+                var d = (ulong)(source[pos] - '0');
                 if (d != 0 || digitsCount != 0)
                 {
-                    if (digitsCount < _MaxSafeDigitsInTwoLongs)
+                    for (var i = 0; ; i++)
                     {
-                        digits ??= new ulong[2];
+                        if (i == digits.Length)
+                        {
+                            if (d != 0)
+                            {
+                                Array.Resize(ref digits, digits.Length + 1);
+                            }
+                            else
+                            {
+                                break;
+                            }
+                        }
 
-                        digits[1] = (digits[1] << 4) | (digits[0] >> 60);
-                        digits[0] <<= 4;
-                        digits[0] = (ulong)((long)digits[0] | (long)d);
-                        digitsCount++;
+                        var t = digits[i] >> 60;
+                        digits[i] <<= 4;
+                        digits[i] = (ulong)((long)digits[i] | (long)d);
+                        d = t;
                     }
+                    digitsCount++;
                 }
                 else
                 {
@@ -108,8 +119,6 @@ public static class NumberUtils
             return false;
         }
 
-        intPart ??= new ulong[2];
-
         var intPartSize = position - intPartStart;
 
         int fracDigitsCount = 0;
@@ -123,13 +132,6 @@ public static class NumberUtils
         else
         {
             fracLeadingCount = 0;
-        }
-
-        if (intDigitsCount == _MaxSafeDigitsInTwoLongs)
-        {
-            fracDigitsCount = 0;
-            fracPart[0] = 0ul;
-            fracPart[1] = 0ul;
         }
 
         if (intPartSize <= 0 && (fracDigitsCount + fracLeadingCount) <= 0)
@@ -176,7 +178,7 @@ public static class NumberUtils
 
         if (eDeg > 0)
         {
-            while (intDigitsCount < _MaxSafeDigitsInTwoLongs && eDeg != 0)
+            while ((intPart[intPart.Length - 1] >> 60) == 0 && eDeg != 0)
             {
                 ulong d = 0;
 
@@ -230,17 +232,15 @@ public static class NumberUtils
                     intPart[1] >>= 4;
                     intDigitsCount--;
 
-                    if (fracDigitsCount == _MaxSafeDigitsInTwoLongs)
+                    if ((fracPart[fracPart.Length - 1] >> 60) != 0)
                     {
                         fracPart[0] = (fracPart[0] >> 4) | ((fracPart[1] & 0xf) << 60);
                         fracPart[1] >>= 4;
                         fracDigitsCount--;
                     }
-
                     fracPart[fracDigitsCount / 16] |= d << (fracDigitsCount % 16 * 4);
 
-                    if (fracDigitsCount < _MaxSafeDigitsInTwoLongs)
-                        fracDigitsCount++;
+                    fracDigitsCount++;
 
                     eDeg++;
                 }
